@@ -3,12 +3,13 @@
 ![dbt](https://img.shields.io/badge/dbt-1.6+-FF694B?style=flat&logo=dbt&logoColor=white)
 ![Airflow](https://img.shields.io/badge/Airflow-2.7+-017CEE?style=flat&logo=apache-airflow&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Redshift%20|%20S3-FF9900?style=flat&logo=amazon-aws)
-![IaC](https://img.shields.io/badge/IaC-Terraform-7B42BC?style=flat&logo=terraform)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat)
 
 Plataforma de datos moderna que implementa el patrón ELT completo: extracción desde múltiples fuentes, transformaciones con dbt, orquestación con Airflow, y modelo dimensional en Redshift.
 
-**Stack**: dbt · Airflow · Redshift · S3 · Python · Terraform · Great Expectations
+**Stack**: dbt · Airflow · Redshift · S3 · Python
+
+> **Arquitectura de referencia con un caso de e-commerce ficticio.** No es un proyecto de cliente ni informa resultados medidos. Ver [Alcance y limitaciones](#alcance-y-limitaciones).
 
 ---
 
@@ -20,7 +21,7 @@ Empresa de e-commerce con datos en 3 fuentes separadas (PostgreSQL transaccional
 |-------|---------|
 | Queries directos a producción (lento, riesgoso) | DWH separado, optimizado para analytics |
 | Cada analista hace su propio JOIN | Modelo dimensional único y documentado |
-| Sin tests, sin freshness, sin lineage | dbt tests + Great Expectations + lineage automático |
+| Sin tests, sin freshness, sin lineage | dbt tests + lineage de dbt |
 | ETL en scripts sueltos sin orquestación | Airflow con DAGs, retry, alertas |
 | Sin documentación de transformaciones | dbt docs genera documentación automática |
 
@@ -74,7 +75,7 @@ flowchart LR
     style DWH fill:#ffd6a5,stroke:#c77
 ```
 
-**Orquestación**: Airflow ejecuta diariamente: Extractores → dbt run → dbt test → Great Expectations
+**Orquestación**: Airflow ejecuta diariamente: Extractores → dbt run → dbt test
 
 ---
 
@@ -145,39 +146,26 @@ erDiagram
 
 ```
 modern-data-platform-elt/
-├── extractors/                    # Scripts de extracción (Python)
-│   ├── extract_orders.py          # PostgreSQL → Redshift raw
-│   ├── extract_payments.py        # API REST → Redshift raw
-│   └── extract_campaigns.py       # S3 CSV → Redshift raw
 ├── dbt_project/                   # Transformaciones dbt
 │   ├── models/
 │   │   ├── staging/               # Limpieza y tipado
 │   │   │   ├── stg_orders.sql
-│   │   │   ├── stg_payments.sql
-│   │   │   └── stg_campaigns.sql
-│   │   ├── intermediate/          # Joins y lógica de negocio
-│   │   │   ├── int_orders_enriched.sql
-│   │   │   └── int_customer_metrics.sql
+│   │   │   └── stg_payments.sql
 │   │   └── marts/                 # Modelo dimensional final
 │   │       ├── fact_orders.sql
 │   │       ├── dim_customers.sql
-│   │       ├── dim_products.sql
-│   │       └── dim_campaigns.sql
-│   ├── tests/                     # Tests de calidad
-│   ├── macros/                    # Macros reutilizables
+│   │       └── schema.yml         # Tests de calidad
 │   └── dbt_project.yml
-├── airflow/                       # DAGs de orquestación
+├── airflow/                       # DAG de orquestación
 │   └── dags/
 │       └── daily_elt_pipeline.py
-├── quality/                       # Great Expectations
-│   └── expectations/
-├── infra/
-│   └── terraform/                 # Redshift, S3, Airflow, IAM
 ├── docs/
-│   ├── arquitectura.md
-│   └── modelo_datos.md
+│   └── adr/                       # Decisiones de arquitectura
+│       ├── 001-dbt-sobre-glue-puro.md
+│       └── 002-airflow-sobre-step-functions.md
 ├── .gitignore
-├── requirements.txt
+├── .sqlfluff
+├── LICENSE
 └── README.md
 ```
 
@@ -328,19 +316,20 @@ models:
 
 ---
 
-## Métricas del Pipeline
+## Alcance y limitaciones
 
-| Métrica | Valor |
-|---------|-------|
-| Fuentes integradas | 3 (PostgreSQL, API, CSV) |
-| Modelos dbt | 12 (staging + intermediate + marts) |
-| Tests automatizados | 35+ |
-| Tiempo de ejecución | ~8 min end-to-end |
-| Freshness SLA | < 2 horas |
-| Costo mensual | ~$200 (Redshift + Airflow) |
+- Arquitectura de referencia con un caso de e-commerce ficticio. No contiene datos ni lógica de clientes.
+- Incluye los modelos dbt principales, los tests de calidad y el DAG de Airflow. Los extractores, la capa intermedia y la infraestructura como código se describen en el diagrama, pero no están incluidos en el repositorio.
+- No informa tiempos de ejecución ni costos medidos. Los costos que aparecen en las decisiones de arquitectura (`docs/adr/`) son estimaciones de referencia para comparar alternativas, no facturación real.
 
 ---
 
 ## Autora
 
-**Daniela Chávez** — Data Engineer · dbt · Airflow · AWS
+**Daniela Chávez**, Data Architect y DBA · Fundadora de [ArqData](https://arqdata.cl)
+
+Problemas de negocio que aborda ArqData: [casos-arqdata](https://github.com/Danichavez/casos-arqdata)
+
+## Licencia
+
+[MIT](LICENSE)
